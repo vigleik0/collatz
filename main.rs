@@ -15,7 +15,7 @@ Note that we work with T^k(n) + 1 internally instead of T^k(n).
 #![allow(non_snake_case)]
 use std::io::{self, Read};
 
-const MAXBITS: u32 = 72;
+const MAXBITS: u32 = 50;
 const STEPSIZE: usize = 16;
 const LASTBITS: u32 = 6; //tuned.
 const LASTBITSTEPS: usize = ((1 << LASTBITS) + 63)/64;
@@ -25,7 +25,7 @@ const NUMERATOR: u32 = 306; // NUMERATOR/DENOMINATOR is a rational approximation
 const DENOMINATOR: u32 = 485;
 const THREEPOWEROFFSET: u32 = MAXBITSINITIAL * NUMERATOR / DENOMINATOR + 1;
 const ONETHIRD: u32 = 2863311531; // Multiplicative inverse in the units in Z/2^32.
-const PRINTINGCASES: bool = false;
+const PRINTINGCASES: bool = true;
 const TRACKINGPROGRESS: bool = false;
 const PRINTINGSTATS: bool = false;
 const NUMARRAYS: usize = 8;
@@ -93,14 +93,14 @@ fn main() {
         .map(|s| s.parse::<u64>().unwrap())
         .collect();
 
-    // Do search1(3, 2, 2, 9) for initial one.
-    let numcases = search1(nums[0] as u128, nums[1] as u32, nums[2] as u32, nums[3] as u128, 0, 0, &data);
+    // Do search1(3, 2, 2, 9, 1, 0) for initial one.
+    let numcases = search1(nums[0] as u128, nums[1] as u32, nums[2] as u32, nums[3] as u128, nums[4] as u32, nums[5] as u32, &data);
     eprintln!("numcases = {}", numcases);
 }
 
 fn doubleeven(upordown: u32, i: usize) -> bool {
     let a = ((upordown >> i) + 1).trailing_zeros() as usize;
-    if i + a + 2 >= STEPSIZEINITIAL { return false; }
+    if i + a + 2 > STEPSIZEINITIAL { return false; }
     if (upordown >> (i + a)) & 0b11 == 0 { return true; }
 
     return false;
@@ -144,6 +144,7 @@ fn precompute(data: &mut PrecomputedData) {
         let mut curval = 0i32;
         let mut maxval = 0i32;
         let mut numevens = 0u32;
+        let mut seen_odd = false;
         // Then compute the maximal dip.
         for i in 0..STEPSIZEINITIAL {
             if upordown & (1 << i) != 0 {
@@ -155,12 +156,13 @@ fn precompute(data: &mut PrecomputedData) {
                 }
                 curval -= (DENOMINATOR - NUMERATOR) as i32;
                 numevens = 0;
+                seen_odd = true;
             } else {
                 curval += NUMERATOR as i32;
                 numevens += 1;
-                // If numevens % 2 == 0 then we can "go backwards". This is the mod 3
-                // sieve from the paper.
-                if numevens % 2 == 0 {
+                // If numevens % 2 == 0 then we can "go backwards". This is the Path-Merging
+                // Sieve from the paper.
+                if seen_odd == true && numevens % 2 == 0 {
                     if curval + (DENOMINATOR - NUMERATOR) as i32 > maxval {
                         maxval = curval + (DENOMINATOR - NUMERATOR) as i32;
                     }
@@ -231,25 +233,24 @@ fn search1(base: u128, // starting number, accurate mod 2^sigfig
     let doubleinplay: u32 = { if NUMERATOR * (sigfig + 1) >= DENOMINATOR * threepower { 1 } else { 0 } };
 
     // Special code for splitting up into cases.
-    // cases_small contains 1390 cases and cases_big contains 328718 cases. (One per line.)
     if PRINTINGCASES == true {
-        if sigfig == 14 && threepower <= 9 { //14 and 9 for small case, and 23 and 15 for big case.
+        if sigfig == 9 && threepower <= 6 { //14 and 9 for small case, and 23 and 15 for big case.
             println!("{} {} {} {} {} {}", base, sigfig, threepower, number, doubleeven, numevens);
             return 1;
         }
-        if sigfig == 15 && threepower <= 11 {
+        if sigfig == 10 && threepower <= 8 {
             println!("{} {} {} {} {} {}", base, sigfig, threepower, number, doubleeven, numevens);
             return 1;
         }
-        if sigfig == 16 && threepower <= 13 {
+        if sigfig == 11 && threepower <= 10 {
             println!("{} {} {} {} {} {}", base, sigfig, threepower, number, doubleeven, numevens);
             return 1;
         }
-        if sigfig == 17 && threepower <= 15 {
+        if sigfig == 12 && threepower <= 12 {
             println!("{} {} {} {} {} {}", base, sigfig, threepower, number, doubleeven, numevens);
             return 1;
         }
-        if sigfig == 18 {
+        if sigfig == 13 {
             println!("{} {} {} {} {} {}", base, sigfig, threepower, number, doubleeven, numevens);
             return 1;
         }

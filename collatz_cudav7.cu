@@ -414,8 +414,8 @@ __global__ void compute_kernel(u32* flat,
 // This is for the Odd-Even-Even sieve.
 bool doubleeven(u32 upordown, u64 i) {
     u32 a = ctzu32((upordown >> i) + 1);
-    if (i + a + 2 >= STEPSIZEINITIAL) { return false; }
-    if ((upordown >> (i + a)) & 0b11 == 0) { return true; }
+    if (i + a + 2 > STEPSIZEINITIAL) { return false; }
+    if (((upordown >> (i + a)) & 0b11) == 0) { return true; }
 
     return false;
 }
@@ -442,6 +442,7 @@ void precompute(PrecomputedData* data) {
         i32 curval = 0;
         i32 maxval = 0;
         u32 numevens = 0;
+        bool seen_odd = false;
         for (u32 i = 0; i < STEPSIZEINITIAL; i++) {
 
             if ((upordown & (1 << i)) != 0) {
@@ -453,11 +454,12 @@ void precompute(PrecomputedData* data) {
                 }
                 curval -= (DENOMINATOR - NUMERATOR);
                 numevens = 0;
+                seen_odd = true;
             } else {
                 curval += NUMERATOR;
                 numevens += 1;
-                // Check if hte Path-Mergin Sieve might be in effect.
-                if (numevens % 2 == 0) {
+                // Check if the Path-Mergin Sieve might be in effect.
+                if (seen_odd && numevens % 2 == 0) {
                     if (curval + ((i32)DENOMINATOR - (i32)NUMERATOR) > maxval) {
                         maxval = curval + (DENOMINATOR - NUMERATOR);
                     }
